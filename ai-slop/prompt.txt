@@ -1,0 +1,1 @@
+Create a Laundry Shop Order Tracking System dashboard with order intake, laundry weight, service type, automatic price calculation, and order status tracking using HTML, CSS, and JavaScript in a single HTML file.
