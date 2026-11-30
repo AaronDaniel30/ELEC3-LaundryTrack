@@ -1,4 +1,4 @@
-export function notFound(req, res) {
+﻿export function notFound(req, res) {
     res.status(404).json({
         error: 'Requested resource not found.'
     });
@@ -9,15 +9,28 @@ export function errorHandler(err, req, res, next) {
         return next(err);
     }
 
-    const status = err.status || err.statusCode || 500;
+    const requestedStatus = err.status || err.statusCode;
+
+    const status =
+        Number.isInteger(requestedStatus) &&
+        requestedStatus >= 400 &&
+        requestedStatus <= 599
+            ? requestedStatus
+            : 500;
 
     console.error('Request error:', status);
 
+    let message = 'Request failed.';
+
+    if (status >= 500) {
+        message = 'Internal server error.';
+    } else if (err.publicMessage) {
+        message = err.publicMessage;
+    } else if (status === 400) {
+        message = 'Invalid request data.';
+    }
+
     res.status(status).json({
-        error: status === 500
-            ? 'Internal server error.'
-            : status === 400
-                ? 'Invalid request data.'
-                : err.message
+        error: message
     });
 }

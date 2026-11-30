@@ -1,9 +1,13 @@
-import express from 'express';
+﻿import express from 'express';
 import helmet from 'helmet';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import healthRoutes from './routes/health.js';
+
+import {
+    createAuthRouter
+} from './routes/auth.js';
 
 import {
     requestLogger
@@ -14,29 +18,40 @@ import {
     errorHandler
 } from './middleware/errorHandler.js';
 
-const app = express();
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Middleware
-app.use(helmet());
-app.use(requestLogger);
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+export function createApp(db = null) {
+    const app = express();
 
-// Frontend files
-app.use(
-    express.static(
-        path.join(__dirname, '../public')
-    )
-);
+    app.use(helmet());
+    app.use(requestLogger);
 
-// REST API routes
-app.use('/api/health', healthRoutes);
+    app.use(express.json({
+        limit: '32kb'
+    }));
 
-// Error handling
-app.use(notFound);
-app.use(errorHandler);
+    app.use(express.urlencoded({
+        extended: false,
+        limit: '32kb'
+    }));
 
-export default app;
+    app.use(
+        express.static(
+            path.join(__dirname, '../public')
+        )
+    );
+
+    app.use('/api/health', healthRoutes);
+
+    if (db) {
+        app.use('/api/auth', createAuthRouter(db));
+    }
+
+    app.use(notFound);
+    app.use(errorHandler);
+
+    return app;
+}
+
+export default createApp();
