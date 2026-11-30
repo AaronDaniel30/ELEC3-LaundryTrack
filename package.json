@@ -1,13 +1,19 @@
 {
   "name": "elec3-laundrytrack",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "ELEC3 Laundry Shop Order Tracking System",
+  "type": "module",
+  "main": "src/server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "prestart": "npm install",
+    "start": "node src/server.js",
+    "dev": "node --watch --env-file=.env src/server.js",
+    "test": "node --test",
+    "seed": "node src/db/seed.js"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
-  "type": "commonjs"
+  "dependencies": {
+    "express": "^5.3.0",
+    "helmet": "^8.3.0"
+  }
 }
