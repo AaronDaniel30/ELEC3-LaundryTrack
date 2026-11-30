@@ -13,11 +13,17 @@ import {
     requireJson
 } from '../middleware/auth.js';
 
-export function createAuthRouter(db) {
+import {
+    createAuthRateLimit
+} from '../middleware/rateLimit.js';
+
+export function createAuthRouter(db, rateLimitOptions) {
     const router = Router();
 
     const controller = createAuthController(db);
     const sessions = createSessionController(db);
+
+    const authLimiter = createAuthRateLimit(rateLimitOptions);
 
     router.use((req, res, next) => {
         res.set('Cache-Control', 'no-store');
@@ -26,12 +32,14 @@ export function createAuthRouter(db) {
 
     router.post(
         '/register',
+        authLimiter,
         requireJson,
         controller.register
     );
 
     router.post(
         '/login',
+        authLimiter,
         requireJson,
         controller.login
     );

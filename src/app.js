@@ -25,7 +25,7 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export function createApp(db = null) {
+export function createApp(db = null, options = {}) {
     const app = express();
 
     app.use(helmet());
@@ -49,7 +49,7 @@ export function createApp(db = null) {
     app.use('/api/health', healthRoutes);
 
     if (db) {
-        app.use('/api/auth', createAuthRouter(db));
+        app.use('/api/auth', createAuthRouter(db, options.authRateLimit));
         app.use('/api/users', createUserRouter(db));
     }
 
@@ -60,3 +60,4 @@ export function createApp(db = null) {
 }
 
 export default createApp();
+

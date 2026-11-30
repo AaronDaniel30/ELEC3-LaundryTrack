@@ -127,6 +127,11 @@ export async function loginUser(db, input = {}) {
         throw authError(401, 'Invalid email or password.');
     }
 
+    await db.run(
+        'DELETE FROM sessions WHERE expires_at <= ?',
+        [Date.now()]
+    );
+
     const token = randomBytes(32).toString('hex');
 
     const tokenHash = hashSessionToken(token);
@@ -149,3 +154,4 @@ export async function loginUser(db, input = {}) {
         }
     };
 }
+
