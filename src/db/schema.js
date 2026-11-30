@@ -25,4 +25,12 @@
 
     CREATE INDEX IF NOT EXISTS idx_sessions_expiry
         ON sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS service_rates(id TEXT PRIMARY KEY,name TEXT NOT NULL,rate INTEGER NOT NULL CHECK(rate BETWEEN 100 AND 1000000));
+INSERT OR IGNORE INTO service_rates VALUES ('wash','Wash Only',3500),('wash-dry','Wash & Dry',5500),('fold','Wash, Dry & Fold',7000),('express','Express Laundry',9500);
+CREATE TABLE IF NOT EXISTS orders(
+ id INTEGER PRIMARY KEY AUTOINCREMENT, claim_code TEXT NOT NULL UNIQUE, customer_id INTEGER NOT NULL REFERENCES users(id), service_id TEXT NOT NULL REFERENCES service_rates(id), weight_units INTEGER NOT NULL CHECK(weight_units BETWEEN 1 AND 10000), rate INTEGER NOT NULL CHECK(rate>0), total INTEGER NOT NULL CHECK(total>=0), created_by INTEGER NOT NULL REFERENCES users(id), status TEXT NOT NULL DEFAULT 'received' CHECK(status IN ('received','washing','ready','claimed')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, claimed_at TEXT, demo_key TEXT UNIQUE
+);
+CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id);
+CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 `;

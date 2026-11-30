@@ -1,5 +1,6 @@
 ﻿import { openDatabase } from './database.js';
 import { seedDemoUsers } from '../services/seedUsers.js';
+import { seedDemoOrders } from '../services/orders.js';
 
 let db;
 
@@ -23,6 +24,7 @@ try {
     db = await openDatabase();
 
     const result = await seedDemoUsers(db, password);
+        console.log('Demo orders created: ' + await seedDemoOrders(db));
 
     console.log('================================');
     console.log(' LaundryTrack Database Seeder');

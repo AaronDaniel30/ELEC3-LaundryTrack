@@ -3,6 +3,7 @@
 import { createApp } from './app.js';
 import { openDatabase } from './db/database.js';
 import { seedDemoUsers } from './services/seedUsers.js';
+import { seedDemoOrders } from './services/orders.js';
 
 let db;
 
@@ -24,6 +25,7 @@ try {
             db,
             process.env.DEMO_PASSWORD
         );
+        console.log('Demo orders created: ' + await seedDemoOrders(db));
 
         console.log(
             'Demo accounts created: ' + result.created

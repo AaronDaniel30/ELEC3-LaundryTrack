@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import healthRoutes from './routes/health.js';
+import { createOrderRouter, createRateRouter } from './routes/orders.js';
 
 import {
     createAuthRouter
@@ -51,6 +52,8 @@ export function createApp(db = null, options = {}) {
     if (db) {
         app.use('/api/auth', createAuthRouter(db, options.authRateLimit));
         app.use('/api/users', createUserRouter(db));
+        app.use('/api/orders', createOrderRouter(db));
+        app.use('/api/services', createRateRouter(db));
     }
 
     app.use(notFound);
