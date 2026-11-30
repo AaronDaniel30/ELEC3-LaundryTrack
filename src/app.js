@@ -10,6 +10,10 @@ import {
 } from './routes/auth.js';
 
 import {
+    createUserRouter
+} from './routes/users.js';
+
+import {
     requestLogger
 } from './middleware/logger.js';
 
@@ -46,6 +50,7 @@ export function createApp(db = null) {
 
     if (db) {
         app.use('/api/auth', createAuthRouter(db));
+        app.use('/api/users', createUserRouter(db));
     }
 
     app.use(notFound);
