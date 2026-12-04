@@ -1,8 +1,9 @@
-﻿import express from 'express';
+import express from 'express';
 import helmet from 'helmet';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { createPaymentRouter } from './routes/payments.js';
 import healthRoutes from './routes/health.js';
 import { createOrderRouter, createRateRouter } from './routes/orders.js';
 
@@ -54,6 +55,7 @@ export function createApp(db = null, options = {}) {
         app.use('/api/users', createUserRouter(db));
         app.use('/api/orders', createOrderRouter(db));
         app.use('/api/services', createRateRouter(db));
+        app.use('/api/payments', createPaymentRouter(db, options.payments));
     }
 
     app.use(notFound);

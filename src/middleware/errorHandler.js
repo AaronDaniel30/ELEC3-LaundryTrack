@@ -1,4 +1,4 @@
-﻿export function notFound(req, res) {
+export function notFound(req, res) {
     res.status(404).json({
         error: 'Requested resource not found.'
     });
@@ -22,7 +22,11 @@ export function errorHandler(err, req, res, next) {
 
     let message = 'Request failed.';
 
-    if (status >= 500) {
+    if (status === 502) {
+        message = 'Payment or external service could not be verified. Please retry status refresh or contact the owner.';
+    } else if (status === 503) {
+        message = 'External service is not configured or temporarily unavailable.';
+    } else if (status >= 500) {
         message = 'Internal server error.';
     } else if (err.publicMessage) {
         message = err.publicMessage;
