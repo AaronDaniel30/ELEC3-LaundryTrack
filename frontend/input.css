@@ -9,3 +9,5 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .form-stack select,.toolbar select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;width:100%;min-width:0}.toolbar select{width:auto;max-width:100%}.order-form{padding:18px;border:1px solid var(--line);border-radius:12px;max-width:650px}.order-estimate{font-size:1.6rem;color:var(--accent)}.order-actions{display:flex;flex-wrap:wrap;gap:6px}.order-actions button{white-space:nowrap;font-size:.75rem;min-height:36px;padding:6px 10px}.rate-form{max-width:500px;border-bottom:1px solid var(--line);padding-bottom:18px}.tracking-note .form-stack{margin-top:10px}
+
+.qr-panel{border:1px solid var(--line);background:var(--bg);padding:18px;border-radius:12px;margin-bottom:20px;display:grid;gap:12px;max-width:540px}.qr-panel img{background:white;padding:6px;border-radius:8px;max-width:100%;height:auto}.qr-code-text{overflow-wrap:anywhere;font-weight:700}.qr-panel .notice{margin:0}

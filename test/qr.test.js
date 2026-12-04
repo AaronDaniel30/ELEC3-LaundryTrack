@@ -1,0 +1,13 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createQrService,qrPayload} from '../src/services/qr.js';
+const code='LT-0123456789ABCDEF01234567';
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9V8AAAAASUVORK5CYII=','base64');
+const image=()=>new Response(png,{headers:{'content-type':'image/png'}});
+test('QR payload contains only claim code or configured HTTPS tracking link',()=>{assert.equal(qrPayload(code,''),code);assert.equal(qrPayload(code,'https://example.com'),'https://example.com/#claim='+code);});
+test('QR payload rejects invalid claim or public URL',()=>{assert.throws(()=>qrPayload('bad',''),{status:400});assert.throws(()=>qrPayload(code,'http://localhost:3000'),{status:500});});
+test('goQR request encodes payload and caches successful PNG',async()=>{let calls=0;const g=createQrService({fetcher:async(url,opts)=>{calls++;assert.equal(url.origin,'https://api.qrserver.com');assert.equal(url.searchParams.get('data'),code);assert.equal(url.searchParams.get('size'),'240x240');assert.ok(opts.signal);return image();}});assert.deepEqual(await g(code),png);assert.deepEqual(await g(code),png);assert.equal(calls,1);});
+test('QR cache expires and coalesces concurrent requests',async()=>{let time=0,calls=0;const g=createQrService({now:()=>time,ttlMs:10,fetcher:async()=>{calls++;return image();}});await Promise.all([g(code),g(code)]);assert.equal(calls,1);time=11;await g(code);assert.equal(calls,2);});
+test('goQR rejection is friendly and retriable',async()=>{let calls=0;const g=createQrService({fetcher:async()=>{if(++calls===1)throw Error('offline');return image();}});await assert.rejects(g(code),{status:503});assert.deepEqual(await g(code),png);});
+test('goQR rejects non-PNG, HTTP failure and oversized responses',async()=>{for(const result of [()=>new Response('bad'),()=>new Response('bad',{status:500}),()=>new Response('bad',{headers:{'content-type':'image/png'}}),()=>new Response(new Uint8Array(262145),{headers:{'content-type':'image/png'}})]){const g=createQrService({fetcher:async()=>result()});await assert.rejects(g(code),{status:503});}});
+test('goQR timeout returns a friendly error',async()=>{const g=createQrService({timeoutMs:5,fetcher:async(url,{signal})=>new Promise((resolve,reject)=>{const keep=setTimeout(()=>reject(Error('timeout fallback')),100);signal.addEventListener('abort',()=>{clearTimeout(keep);reject(signal.reason);},{once:true});})});await assert.rejects(g(code),{status:503});});
