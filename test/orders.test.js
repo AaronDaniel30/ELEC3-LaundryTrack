@@ -16,3 +16,11 @@ test('Order transitions reject skipping and lock processed records',()=>fixture(
 test('Customer sees own orders only and public lookup omits personal data',()=>fixture(async db=>{const o=await createOrder(db,staff,input);await createOrder(db,staff,{...input,customerId:2});assert.equal((await listOrders(db,customer)).length,1);await assert.rejects(getOrder(db,o.id,{id:2,role:'customer'}),{status:404});const row=await lookupOrder(db,o.claim_code.toLowerCase());assert.equal(row.status,'received');assert.equal(row.customer_id,undefined);assert.equal(row.customer_name,undefined);await assert.rejects(lookupOrder(db,'bad'),{status:400});await assert.rejects(lookupOrder(db,'LT-'+'0'.repeat(24)),{status:404});}));
 test('Rate update validates and preserves old order totals',()=>fixture(async db=>{const o=await createOrder(db,staff,input);await assert.rejects(updateRate(db,'fold',0),{status:400});await assert.rejects(updateRate(db,'missing',100),{status:404});await updateRate(db,'fold',100);assert.equal((await getOrder(db,o.id,staff)).total,35000);assert.equal((await createOrder(db,staff,input)).total,500);}));
 test('Order seeder creates 20 records without duplicates',()=>fixture(async db=>{for(let i=1;i<=20;i++)await db.run('INSERT INTO users(full_name,email,password_hash,role) VALUES(?,?,?,?)',['Demo '+i,'demo.customer'+String(i).padStart(2,'0')+'@example.com','fixture','customer']);await db.run('INSERT INTO users(full_name,email,password_hash,role) VALUES(?,?,?,?)',['Demo staff','demo.staff01@example.com','fixture','staff']);assert.equal(await seedDemoOrders(db),20);assert.equal(await seedDemoOrders(db),0);assert.equal((await listOrders(db,staff)).length,20);}));
+test('Price computes correct total for fractional laundry weight', () => {
+    assert.equal(calculatePrice(2.3, 'express').total, 21850);
+});
+
+test('Order create rejects inactive customer', () => fixture(async db => {
+    await db.run('UPDATE users SET is_active = 0 WHERE id = ?', [1]);
+    await assert.rejects(createOrder(db, staff, input), {status: 400});
+}));
