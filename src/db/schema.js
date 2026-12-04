@@ -1,4 +1,4 @@
-﻿export const schema = `
+export const schema = `
     CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         full_name TEXT NOT NULL,
@@ -33,4 +33,17 @@ CREATE TABLE IF NOT EXISTS orders(
 );
 CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+CREATE TABLE IF NOT EXISTS payments (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+ reference TEXT NOT NULL UNIQUE,
+ amount INTEGER NOT NULL CHECK(amount>0),
+ status TEXT NOT NULL CHECK(status IN ('creating','pending','review','paid','expired','failed')),
+ session_id TEXT UNIQUE, checkout_url TEXT,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ paid_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_active ON payments(order_id) WHERE status IN ('creating','pending','review','paid');
+CREATE INDEX IF NOT EXISTS idx_payment_order ON payments(order_id);
 `;

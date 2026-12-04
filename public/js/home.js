@@ -5,7 +5,7 @@ let viewVersion = 0;
 let currentPage = 'overview';
 const menu = {
     owner: [['overview','Overview','⌂'],['orders','Laundry orders','▤'],['users','All users','♙'],['customers','Customers','♙'],['rates','Service rates','₱'],['payments','Payments','₱'],['reports','Reports','▥'],['account','My account','⚙']],
-    staff: [['overview','Overview','⌂'],['orders','Laundry orders','▤'],['customers','Customers','♙'],['account','My account','⚙']],
+    staff: [['overview','Overview','⌂'],['orders','Laundry orders','▤'],['customers','Customers','♙'],['payments','Payments','₱'],['account','My account','⚙']],
     customer: [['overview','Overview','⌂'],['orders','My orders','▤'],['tracking','Track laundry','⌕'],['payments','My payments','₱'],['account','My account','⚙']]
 };
 const descriptions = {
@@ -142,8 +142,8 @@ function renderOverview(content, version) {
     const overview=panel('Welcome, '+user.full_name.split(/\s+/)[0]+'!','Your account is connected to the LaundryTrack backend. Available tools are shown below; upcoming modules are marked clearly.');
     const features=el('div',undefined,'feature-grid');
     for(const [key,label] of menu[user.role].filter(item=>!['overview','account'].includes(item[0]))) {
-        const live=['users','customers','orders','rates','tracking'].includes(key);
-        const item=el('article',undefined,'feature'); item.append(el('span',live?'Available':'Planned','tag'),el('h3',label),el('p',live?(['users','customers'].includes(key)?'View real user records from SQLite.':({orders:'Manage or view laundry orders.',rates:'Manage service pricing.',tracking:'Check status using your claim stub.'}[key])):descriptions[key]));
+        const live=['users','customers','orders','rates','tracking','payments'].includes(key);
+        const item=el('article',undefined,'feature'); item.append(el('span',live?'Available':'Planned','tag'),el('h3',label),el('p',live?(['users','customers'].includes(key)?'View real user records from SQLite.':({orders:'Manage or view laundry orders.',rates:'Manage service pricing.',tracking:'Check status using your claim stub.',payments:'View GCash test payment status and history.'}[key])):descriptions[key]));
         if(live){const b=el('button','Open '+label.toLowerCase(),'text-button mt-3');b.type='button';b.addEventListener('click',()=>renderPage(key));item.append(b);}
         features.append(item);
     }
@@ -177,7 +177,7 @@ function renderPage(key) {
     for(const button of $('roleNav').querySelectorAll('button')){if(button.dataset.page===key)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}
     const title=menu[user.role].find(item=>item[0]===key)[1];$('pageTitle').textContent=title;$('pageSubtitle').textContent=key==='overview'?'Manage your LaundryTrack workspace.': 'LaundryTrack · '+title;
     const content=$('pageContent');content.replaceChildren();
-    if(key==='overview')renderOverview(content,version);else if(key==='users'||key==='customers')renderUsers(content,version,key==='customers');else if(key==='account')renderAccount(content);else if(key==='orders')renderOrders(content,version);else if(key==='rates')renderRates(content,version);else if(key==='tracking')renderTracking(content);else content.append(planned(title,descriptions[key]));
+    if(key==='overview')renderOverview(content,version);else if(key==='users'||key==='customers')renderUsers(content,version,key==='customers');else if(key==='account')renderAccount(content);else if(key==='orders')renderOrders(content,version);else if(key==='rates')renderRates(content,version);else if(key==='tracking')renderTracking(content);else if(key==='payments')renderPayments(content,version);else content.append(planned(title,descriptions[key]));
 }
 $('logoutButton').addEventListener('click',async()=>{const button=$('logoutButton');button.disabled=true;try{await api('/api/auth/logout','POST',{});showGuest('You have been signed out.');$('loginEmail').focus();}catch(error){if(error.status===401)showGuest('Your session has expired.');else notice('workspaceNotice',error.message,true);}finally{button.disabled=false;}});
 api('/api/health').then(()=>{$('connection').textContent='Server online';}).catch(()=>{$('connection').textContent='Server unavailable';});
