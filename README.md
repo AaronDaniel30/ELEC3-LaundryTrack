@@ -214,11 +214,29 @@ node --test scripts/compare-workflow.mjs
 
 The regular suite covers authentication, role restrictions, password hashing, session handling, database constraints, price boundaries, order workflows, seeding, QR caching and errors, mocked payment sessions/webhooks, reports, CSV and REST integration. The comparison runner separately checks seven shared order rules against the untouched baseline and engineered services.
 
-Last confirmed regular-suite result from Phase 12: **91 passed, 0 failed**. Two additional order tests were reported contributed by Kaela; the final count (expected 93 if both were merged) needs a fresh run. Do not claim an unverified total.
+**Latest verified regular-suite result: 95 tests passed, 0 failed (100% passing).** The group ran `npm test` locally on `main` at merge commit [`aefc104`](https://github.com/AaronDaniel30/ELEC3-LaundryTrack/commit/aefc104), after merging PR #12.
 
-- [Test results](docs/test-results.txt)
+| Test result | Count |
+|---|---:|
+| Total tests | 95 |
+| Passed | 95 |
+| Failed | 0 |
+| Cancelled | 0 |
+| Skipped | 0 |
+| Todo | 0 |
+
+Run duration: approximately 16.15 seconds in the recorded local run. The additional order tests are in [`test/orders.test.js`](test/orders.test.js):
+
+| Contributor | Additional tests | Pull request |
+|---|---|---|
+| Kaela Ashley Nicole Zabat | Fractional laundry weight pricing; rejection of inactive customers | [#9](https://github.com/AaronDaniel30/ELEC3-LaundryTrack/pull/9) |
+| Mikko Catinguel | Rounding a custom service rate to the nearest centavo; rejection of unchanged and unknown status transitions | [#12](https://github.com/AaronDaniel30/ELEC3-LaundryTrack/pull/12) |
+
+All four additional tests passed in the 95-test run.
+
+- [Test results](docs/test-results.txt) — archived test log from the earlier documentation submission; the latest 95-test run is summarized above.
 - [Earlier authentication test screenshot](docs/screenshots/testing/authentication_test.png)
-- [Final test screenshot](docs/screenshots/testing/final_test_results.png) — capture/update after the final run.
+- [Final test screenshot](docs/screenshots/testing/final_test_results.png) — earlier captured test evidence; the latest 95-test run is summarized above.
 - [Comparative test results](docs/comparison-test-results.txt) and [comparison methodology](docs/ai-comparison.md).
 
 Mocked API tests do not establish successful real webhook delivery. See [final verification](docs/final-verification.md) for the remaining smoke tests and evidence.
@@ -264,7 +282,7 @@ Original prompt: [`ai-slop/prompt.txt`](ai-slop/prompt.txt). The original [`ai-s
 | Accessibility | Labels and basic focus states | Labels, focus styles and live feedback; full audit pending |
 | Responsiveness | Media queries and scrollable table | Responsive workspace; mobile table remains dense |
 | Performance | Local-only, no network | Worker-based SQLite, QR cache; no measured speed advantage claimed |
-| Tests | Shared scenarios: 3/7 rules met | Shared scenarios: 7/7 rules met; 91 confirmed regression tests |
+| Tests | Shared scenarios: 3/7 rules met | Shared scenarios: 7/7 rules met; 95 confirmed regression tests |
 | Documentation | Original prompt and screenshots | Architecture, API table, setup, testing and deployment notes |
 
 Shared workflow tests check basic pricing, minimum weight, zero weight, bypassed invalid weight increment, skipped status, reversed claimed status and deletion of a claimed order. Baseline passed the first three; engineered service passed all seven in the reconstructed version. The DOM adapter deliberately bypasses native form validation in the invalid-increment test. Re-run on the final repository. Screenshot viewport/device pixel ratio matching is not independently confirmed; no measured performance benchmark or complete accessibility audit is claimed.
@@ -275,10 +293,14 @@ ChatGPT was used for the original one-prompt baseline, planning, code scaffoldin
 
 ## 16. Contributors
 
-| Member | GitHub | Assigned role / contribution area |
-|---|---|---|
-| Kaela Ashley Nicole Zabat | [zabatkaela](https://github.com/zabatkaela) | Group coordination; assigned UI/UX, external integration and report work; additional order tests reported completed. |
-| Adrian Romeo Manangan | [adrianmanangan3-hash](https://github.com/adrianmanangan3-hash) | Database and authentication; later local integration, regression testing, payment, reports and deployment setup. |
-| Aaron Daniel Legayo | [AaronDaniel30](https://github.com/AaronDaniel30) | Repository setup, baseline, Node.js foundation and assigned order/API work. |
+LaundryTrack has four verified GitHub contributors. The table distinguishes assigned work areas from the confirmed additional test contributions.
 
-Assigned areas are not proof of individual authorship. Verify each member's actual commits and reviewed PRs in GitHub Insights → Contributors; update this table to match the history before submission. If the repository is private, invite the instructor as a collaborator.
+| Member | GitHub | Role / contribution area | Non-merge commits shown in Contributors graph* |
+|---|---|---|---:|
+| Kaela Ashley Nicole Zabat | [zabatkaela](https://github.com/zabatkaela) | Group coordination; assigned UI/UX, external integration and report work; added fractional-weight pricing and inactive-customer validation tests ([PR #9](https://github.com/AaronDaniel30/ELEC3-LaundryTrack/pull/9)). | 1 |
+| Adrian Romeo Manangan | [adrianmanangan3-hash](https://github.com/adrianmanangan3-hash) | Database and authentication; later local integration, regression testing, payment, reports and deployment setup. | 12 |
+| Aaron Daniel Legayo | [AaronDaniel30](https://github.com/AaronDaniel30) | Repository setup, baseline, Node.js foundation and assigned order/API work. | 3 |
+| Mikko Catinguel | [catinguelmikko](https://github.com/catinguelmikko) | Unit testing and quality assurance; added monetary rounding and invalid status transition tests in `test/orders.test.js` ([PR #12](https://github.com/AaronDaniel30/ELEC3-LaundryTrack/pull/12), commit `c6e7c09`). | 1 |
+| **Total** | **4 contributors** | | **17** |
+
+\* Snapshot from the group's December 8, 2026 GitHub Insights → Contributors screenshot, using the last-three-months filter and excluding merge commits. Counts may change as the repository is updated. See the [GitHub Contributors graph](https://github.com/AaronDaniel30/ELEC3-LaundryTrack/graphs/contributors) and [pull request history](https://github.com/AaronDaniel30/ELEC3-LaundryTrack/pulls?q=is%3Apr+is%3Aclosed) for attribution. Assigned areas describe project responsibilities, not proof of individual authorship of every module. Each member should be able to explain their actual contribution. If the repository is private, invite the instructor as a collaborator.
