@@ -24,3 +24,19 @@ test('Order create rejects inactive customer', () => fixture(async db => {
     await db.run('UPDATE users SET is_active = 0 WHERE id = ?', [1]);
     await assert.rejects(createOrder(db, staff, input), {status: 400});
 }));
+test('Price rounds custom service rate to the nearest centavo', () => {
+    const rates = [
+        { id: 'wash', name: 'Wash Only', rate: 3555 }
+    ];
+
+    const result = calculatePrice(0.3, 'wash', rates);
+
+    assert.equal(result.weightUnits, 3);
+    assert.equal(result.total, 1067);
+});
+
+test('Status transition rejects unchanged and unknown statuses', () => {
+    assert.equal(canAdvance('washing', 'washing'), false);
+    assert.equal(canAdvance('ready', 'invalid'), false);
+    assert.equal(canAdvance('invalid', 'received'), false);
+});
