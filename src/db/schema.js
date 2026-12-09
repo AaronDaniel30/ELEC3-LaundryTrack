@@ -26,6 +26,13 @@ export const schema = `
     CREATE INDEX IF NOT EXISTS idx_sessions_expiry
         ON sessions(expires_at);
 
+    CREATE TRIGGER IF NOT EXISTS revoke_sessions_after_password_change
+    AFTER UPDATE OF password_hash ON users
+    WHEN OLD.password_hash <> NEW.password_hash
+    BEGIN
+        DELETE FROM sessions WHERE user_id = NEW.id;
+    END;
+
 CREATE TABLE IF NOT EXISTS service_rates(id TEXT PRIMARY KEY,name TEXT NOT NULL,rate INTEGER NOT NULL CHECK(rate BETWEEN 100 AND 1000000));
 INSERT OR IGNORE INTO service_rates VALUES ('wash','Wash Only',3500),('wash-dry','Wash & Dry',5500),('fold','Wash, Dry & Fold',7000),('express','Express Laundry',9500);
 CREATE TABLE IF NOT EXISTS orders(

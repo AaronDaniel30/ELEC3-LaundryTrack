@@ -1,0 +1,7 @@
+/* Account forms use the existing LaundryTrack theme variables. */
+.password-field{display:grid;gap:7px;min-width:0}
+.password-control{display:flex;align-items:center;gap:8px;min-width:0}
+.password-control input{flex:1;min-width:0}
+.password-toggle{flex:0 0 auto;white-space:nowrap}
+.account-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;align-items:start}
+.account-grid input[readonly]{opacity:.8;cursor:default}

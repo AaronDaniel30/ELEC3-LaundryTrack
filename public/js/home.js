@@ -54,7 +54,36 @@ async function api(endpoint, method = 'GET', body) {
     }
     return data;
 }
+function passwordToggle(input) {
+    const wrapper = el('div', undefined, 'password-control');
+    const button = el('button', 'Show', 'secondary password-toggle');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Show password');
+    button.setAttribute('aria-controls', input.id);
+    button.setAttribute('aria-pressed', 'false');
+    input.before(wrapper); wrapper.append(input, button);
+    function hide() {
+        input.type = 'password'; button.textContent = 'Show';
+        button.setAttribute('aria-label', 'Show password'); button.setAttribute('aria-pressed', 'false');
+    }
+    button.addEventListener('click', () => {
+        if (input.type === 'text') return hide();
+        input.type = 'text'; button.textContent = 'Hide';
+        button.setAttribute('aria-label', 'Hide password'); button.setAttribute('aria-pressed', 'true');
+    });
+    input.form?.addEventListener('reset', hide);
+    return hide;
+}
+// Separate the toggle from the label so clicking it does not submit or focus the wrong field.
+for (const id of ['loginPassword', 'registerPassword']) {
+    const input = $(id), label = input.parentElement;
+    const group = el('div', undefined, 'password-field');
+    label.before(group); group.append(label);
+    label.htmlFor = id; label.removeChild(input); label.after(input);
+    passwordToggle(input);
+}
 function showForm(register = false) {
+    for (const id of ['loginForm','registerForm']) $(id).reset();
     $('loginPanel').hidden = register;
     $('registerPanel').hidden = !register;
 }
@@ -102,9 +131,7 @@ function showWorkspace(account) {
     if (!account || !Object.hasOwn(menu,account.role)) { showGuest('Unsupported account role.',true); return; }
     user = account;
     $('guestView').hidden = true; $('loadingView').hidden = true; $('workspace').hidden = false;
-    $('profileName').textContent = user.full_name;
-    $('profileRole').textContent = user.role;
-    $('avatar').textContent = user.full_name.trim().split(/\s+/).slice(0,2).map(n=>n[0] || '').join('').toUpperCase();
+    updateProfileHeader();
     $('roleLabel').textContent = user.role.toUpperCase() + ' WORKSPACE';
     $('roleNav').replaceChildren();
     for (const [key,label,icon] of menu[user.role]) {
@@ -167,9 +194,72 @@ async function renderUsers(content, version, customersOnly) {
         search.addEventListener('input',draw);draw();
     } catch(error){if(version!==viewVersion)return;if(error.status===401){showGuest('Your session has expired. Please sign in again.',true);return;}loading.textContent=error.message;const retry=el('button','Retry','secondary');retry.type='button';retry.addEventListener('click',()=>renderPage(customersOnly?'customers':'users'));card.append(retry);}
 }
+function updateProfileHeader() {
+    $('profileName').textContent = user.full_name;
+    $('profileRole').textContent = user.role;
+    $('avatar').textContent = user.full_name.trim().split(/\s+/).slice(0,2).map(n=>n[0] || '').join('').toUpperCase();
+}
 function renderAccount(content) {
-    const card=panel('Account details','Your current authenticated account.');const dl=el('dl',undefined,'details');
-    for(const [label,value] of [['Name',user.full_name],['Email',user.email],['Role',user.role]]){const row=el('div');row.append(el('dt',label),el('dd',value));dl.append(row);}card.append(dl);content.append(card);
+    const version = viewVersion, accountId = user.id;
+    const grid = el('div', undefined, 'account-grid');
+    const profile = panel('Edit profile', 'Update your name and email. Your role cannot be changed here.');
+    const security = panel('Change password', 'For security, all sessions will be signed out after changing your password.');
+    const profileForm = el('form', undefined, 'form-stack');
+    const passwordForm = el('form', undefined, 'form-stack');
+    const field = (form, title, id, type, autocomplete, value = '') => {
+        const group = el('div', undefined, 'password-field');
+        const label = el('label', title); label.htmlFor = id;
+        const input = el('input'); input.id = id; input.type = type; input.autocomplete = autocomplete;
+        input.required = true; input.value = value;
+        input.maxLength = type === 'password' ? 128 : type === 'email' ? 254 : 100;
+        if (type === 'password') input.minLength = 8;
+        if (type === 'text') input.minLength = 2;
+        group.append(label,input); form.append(group);
+        if (type === 'password') passwordToggle(input);
+        return input;
+    };
+    const name = field(profileForm,'Full name','accountName','text','name',user.full_name);
+    const email = field(profileForm,'Email address','accountEmail','email','email',user.email);
+    if (/^demo\.(owner|staff|customer)(0[1-9]|1[0-9]|20)@example\.com$/i.test(user.email)) {
+        email.readOnly = true;
+        profileForm.append(el('p','Demo email is fixed to preserve sample account seeding.','muted'));
+    }
+    profileForm.append(el('p','Role: ' + user.role,'muted'));
+    const verify = field(profileForm,'Current password','profileCurrentPassword','password','current-password');
+    const current = field(passwordForm,'Current password','accountCurrentPassword','password','current-password');
+    const next = field(passwordForm,'New password','accountNewPassword','password','new-password');
+    const confirm = field(passwordForm,'Confirm new password','accountConfirmPassword','password','new-password');
+    passwordForm.append(el('p','Use 8–128 characters. Choose a different password.','muted'));
+    function wire(form, label, action) {
+        const button = el('button', label, 'primary'); button.type = 'submit';
+        const message = el('p', '', 'notice'); message.hidden = true; message.setAttribute('role','status');
+        form.append(button,message);
+        form.addEventListener('submit', async event => {
+            event.preventDefault(); if (button.disabled) return;
+            button.disabled = true; message.hidden = true;
+            try { await action(message); }
+            catch (error) {
+                if (version !== viewVersion) return;
+                if (error.status === 401) { showGuest('Your session has expired. Please sign in again.',true); return; }
+                message.textContent = error.message; message.classList.add('error'); message.hidden = false;
+            } finally { button.disabled = false; }
+        });
+    }
+    wire(profileForm,'Save changes',async message => {
+        const data = await api('/api/auth/profile','PATCH',{fullName:name.value,email:email.value,currentPassword:verify.value});
+        if (!user || user.id !== accountId) return;
+        user = data.user; updateProfileHeader();
+        if (version !== viewVersion) return;
+        profileForm.reset(); name.value = user.full_name; email.value = user.email; verify.value = '';
+        message.textContent = data.message; message.classList.remove('error'); message.hidden = false;
+    });
+    wire(passwordForm,'Change password',async () => {
+        if (next.value !== confirm.value) throw new Error('New passwords do not match.');
+        const data = await api('/api/auth/password','PATCH',{currentPassword:current.value,newPassword:next.value,confirmPassword:confirm.value});
+        passwordForm.reset();
+        if (user && user.id === accountId) { const address = user.email; showGuest(data.message); $('loginEmail').value = address; $('loginPassword').focus(); }
+    });
+    profile.append(profileForm); security.append(passwordForm); grid.append(profile,security); content.append(grid);
 }
 function renderPage(key) {
     if(!user || !menu[user.role].some(item=>item[0]===key))return;

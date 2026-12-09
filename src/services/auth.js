@@ -138,10 +138,13 @@ export async function loginUser(db, input = {}) {
 
     const expiresAt = Date.now() + SESSION_DURATION;
 
-    await db.run(
-        'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)',
-        [tokenHash, user.id, expiresAt]
+    const session = await db.run(
+        'INSERT INTO sessions (token_hash, user_id, expires_at) SELECT ?, id, ? FROM users WHERE id = ? AND password_hash = ? AND is_active = 1',
+        [tokenHash, expiresAt, user.id, user.password_hash]
     );
+    if (Number(session.changes) !== 1) {
+        throw authError(401, 'Account credentials changed. Please sign in again.');
+    }
 
     return {
         token,
@@ -155,3 +158,59 @@ export async function loginUser(db, input = {}) {
     };
 }
 
+
+// Account mutations always target the authenticated user, never a body-supplied ID.
+const demoEmail = /^demo\.(owner|staff|customer)(0[1-9]|1[0-9]|20)@example\.com$/i;
+function accountInput(input, keys) {
+    if (!input || typeof input !== 'object' || Array.isArray(input) ||
+        Object.keys(input).some(key => !keys.includes(key))) {
+        throw authError(400, 'Invalid account update fields.');
+    }
+}
+async function verifiedAccount(db, userId, currentPassword) {
+    checkPassword(currentPassword);
+    const account = await db.get('SELECT * FROM users WHERE id = ? AND is_active = 1', [userId]);
+    if (!account || !await verifyPassword(currentPassword, account.password_hash)) {
+        throw authError(400, 'Current password is incorrect.');
+    }
+    return account;
+}
+const sessionCondition = ' AND EXISTS (SELECT 1 FROM sessions WHERE token_hash = ? AND user_id = users.id AND expires_at > ?)';
+export async function updateProfile(db, userId, sessionHash, input) {
+    accountInput(input, ['fullName', 'email', 'currentPassword']);
+    const { fullName, email, currentPassword } = input;
+    if (typeof fullName !== 'string' || fullName.trim().length < 2 || fullName.trim().length > 100) {
+        throw authError(400, 'Full name must contain 2 to 100 characters.');
+    }
+    const normalized = normalizeEmail(email);
+    const account = await verifiedAccount(db, userId, currentPassword);
+    // Demo addresses are the seed keys; changing them would recreate seeded accounts.
+    if (normalized !== account.email.toLowerCase() && (demoEmail.test(account.email) || demoEmail.test(normalized))) {
+        throw authError(400, 'Seeded demo email addresses cannot be changed or assigned. You can still change your name and password.');
+    }
+    const updated = await db.get(
+        'UPDATE OR IGNORE users SET full_name = ?, email = ? WHERE id = ? AND password_hash = ? AND is_active = 1' + sessionCondition + ' RETURNING id, full_name, email, role, is_active',
+        [fullName.trim(), normalized, userId, account.password_hash, sessionHash, Date.now()]
+    );
+    if (!updated) {
+        const duplicate = await db.get('SELECT id FROM users WHERE email = ? AND id <> ?', [normalized, userId]);
+        if (duplicate) throw authError(409, 'Email is already registered.');
+        throw authError(401, 'Account or session changed. Please sign in again.');
+    }
+    return updated;
+}
+export async function changePassword(db, userId, sessionHash, input) {
+    accountInput(input, ['currentPassword', 'newPassword', 'confirmPassword']);
+    const { currentPassword, newPassword, confirmPassword } = input;
+    checkPassword(newPassword);
+    if (newPassword !== confirmPassword) throw authError(400, 'New passwords do not match.');
+    if (currentPassword === newPassword) throw authError(400, 'Choose a different new password.');
+    const account = await verifiedAccount(db, userId, currentPassword);
+    const passwordHash = await hashPassword(newPassword);
+    // The database trigger invalidates all sessions atomically with this update.
+    const result = await db.run(
+        'UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ? AND is_active = 1' + sessionCondition,
+        [passwordHash, userId, account.password_hash, sessionHash, Date.now()]
+    );
+    if (Number(result.changes) !== 1) throw authError(401, 'Account or session changed. Please sign in again.');
+}

@@ -50,6 +50,9 @@ export function createAuthRouter(db, rateLimitOptions) {
         sessions.me
     );
 
+    router.patch('/profile', requireAuth(db), authLimiter, requireJson, sessions.profile);
+    router.patch('/password', requireAuth(db), authLimiter, requireJson, sessions.password);
+
     router.post(
         '/logout',
         requireJson,
