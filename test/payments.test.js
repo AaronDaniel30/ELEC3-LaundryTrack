@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {openDatabase} from '../src/db/database.js';
 import {createOrder,editOrder,deleteOrder,getOrder} from '../src/services/orders.js';
-import {startPayment,refreshPayment,listPayments,handlePaymentWebhook,verifySession,validWebhookToken,xenditClient,checkoutUrl} from '../src/services/payments.js';
+import {startPayment,refreshPayment,listPayments,handlePaymentWebhook,verifySession,validWebhookToken,xenditClient,checkoutUrl,recoverPayment} from '../src/services/payments.js';
 const owner={id:1,role:'owner'}, customer={id:2,role:'customer'}, other={id:3,role:'customer'};
 const orderInput={customerId:2,weight:5,serviceId:'fold'};
 function provider(){let session, count=0;return {get count(){return count;},setStatus(status){session.status=status;},async create(reference,amount){count++;session={payment_session_id:'ps-123456789012345678901234',reference_id:reference,amount:amount/100,currency:'PHP',session_type:'PAY',mode:'PAYMENT_LINK',status:'ACTIVE',payment_link_url:'https://checkout-staging.xendit.co/session/test'};return {...session};},async get(){return {...session};}};}
@@ -20,3 +20,29 @@ test('Webhook token comparison rejects missing and incorrect values',()=>{assert
 test('Session verification rejects wrong amount, reference, currency, ID and type',async()=>{const client=provider(),s=await client.create('ref',35000),p={reference:'ref',amount:35000,session_id:s.payment_session_id};assert.equal(verifySession(p,s),'pending');for(const bad of [{amount:1},{reference_id:'other'},{currency:'USD'},{payment_session_id:'ps-123456789999'},{session_type:'SAVE'},{status:'UNKNOWN'}])assert.throws(()=>verifySession(p,{...s,...bad}),{status:502});});
 test('Xendit client uses test key, GCash, PHP and integer centavo conversion',async()=>{let request;const client=xenditClient({key:'xnd_development_fake',fetcher:async(url,options)=>{request={url,options};return new Response('{}',{status:201});}});await client.create('ref',35050);assert.equal(request.url,'https://api.xendit.co/sessions');const body=JSON.parse(request.options.body);assert.equal(body.amount,350.5);assert.equal(body.currency,'PHP');assert.deepEqual(body.allowed_payment_channels,['GCASH']);assert.equal(body.capture_method,'AUTOMATIC');await assert.rejects(xenditClient({key:'xnd_production_fake'}).create('ref',100),{status:503});});
 test('Checkout URL rejects arbitrary and insecure destinations',()=>{assert.equal(checkoutUrl('https://checkout-staging.xendit.co/session/demo'),'https://checkout-staging.xendit.co/session/demo');for(const url of ['http://checkout-staging.xendit.co','https://evil.example','https://checkout-staging.xendit.co.evil.example','https://u:p@checkout-staging.xendit.co'])assert.throws(()=>checkoutUrl(url),{status:502});});
+
+
+test('Official Xendit test short links are accepted without allowing arbitrary subdomains',()=>{
+    assert.equal(checkoutUrl('https://dev.xen.to/abc123'),'https://dev.xen.to/abc123');
+    for(const url of ['https://dev.xen.to.evil.example/abc','https://evil.xen.to/abc','http://dev.xen.to/abc','https://dev.xen.to:123/abc'])assert.throws(()=>checkoutUrl(url),{status:502});
+});
+test('Checkout opens official short link and refreshes completed session without duplicate',async t=>{
+    const {db,order,client}=await fixture(t);const create=client.create;client.create=async(...args)=>({...await create(...args),payment_link_url:'https://dev.xen.to/demo'});
+    const p=await startPayment(db,order.id,customer,client);assert.equal(p.checkout_url,'https://dev.xen.to/demo');client.setStatus('COMPLETED');assert.equal((await startPayment(db,order.id,customer,client)).status,'paid');assert.equal(client.count,1);
+});
+test('Verified session ID survives rejected URL and refresh safely recovers it',async t=>{
+    const {db,order,client}=await fixture(t);const create=client.create;client.create=async(...args)=>({...await create(...args),payment_link_url:'https://invalid.example'});
+    await assert.rejects(startPayment(db,order.id,customer,client),{status:502});assert.equal((await listPayments(db,customer))[0].status,'review');
+    assert.equal((await refreshPayment(db,order.id,customer,client)).status,'pending');assert.equal(client.count,1);
+});
+test('Owner can recover an old review record only from a matching provider session',async t=>{
+    const {db,order,client}=await fixture(t);const id='ps-123456789012345678901234';
+    await assert.rejects(startPayment(db,order.id,customer,{create:async(ref,amount)=>{await client.create(ref,amount);throw Error('lost response');}}));
+    await assert.rejects(recoverPayment(db,order.id,customer,id,client),{status:403});
+    await assert.rejects(recoverPayment(db,order.id,owner,id,{get:async()=>({...await client.get(),reference_id:'wrong'})}),{status:502});
+    assert.equal((await listPayments(db,customer))[0].status,'review');client.setStatus('COMPLETED');assert.equal((await recoverPayment(db,order.id,owner,id,client)).status,'paid');assert.equal(client.count,1);
+});
+test('Webhook can recover old review with matching session reference and legacy ID field',async t=>{
+    const {db,order,client}=await fixture(t);await assert.rejects(startPayment(db,order.id,customer,{create:async(ref,amount)=>{await client.create(ref,amount);throw Error('lost response');}}));
+    client.setStatus('COMPLETED');const s=await client.get();await handlePaymentWebhook(db,{event:'payment_session.completed',data:{id:s.payment_session_id,reference_id:s.reference_id}},client);assert.equal((await listPayments(db,customer))[0].status,'paid');
+});

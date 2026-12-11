@@ -1,9 +1,9 @@
 /* Payment status is always obtained from the server, never from browser redirects. */
 const paymentLabel = status => ({creating:'Creating checkout',pending:'Pending',review:'Needs review',paid:'Paid',expired:'Expired',failed:'Failed / canceled'}[status] || 'Unpaid');
-async function paymentAction(id, action, version, button) {
+async function paymentAction(id, action, version, button, data={}) {
     button.disabled=true;
     try {
-        const {payment}=await api('/api/payments/orders/'+id+'/'+action,'POST',{});
+        const {payment}=await api('/api/payments/orders/'+id+'/'+action,'POST',data);
         if(version!==viewVersion)return;
         if(action==='checkout' && payment?.checkout_url){
             // Same tab navigation avoids popup blockers. Customer can return and refresh status.
@@ -12,7 +12,11 @@ async function paymentAction(id, action, version, button) {
         }
         renderPage(currentPage);
         notice('workspaceNotice','Payment status: '+paymentLabel(payment?.status));
-    } catch(error){showOrderError(error,version);}
+    } catch(error){
+        if(version!==viewVersion)return;
+        if(action==='checkout' && error.status!==401){renderPage(currentPage);notice('workspaceNotice',error.message,true);}
+        else showOrderError(error,version);
+    }
     finally{button.disabled=false;}
 }
 function paymentControls(group,o,p,version){
@@ -25,7 +29,13 @@ function paymentControls(group,o,p,version){
         }
         const b=orderButton('Refresh payment',()=>paymentAction(o.id,'refresh',version,b));group.append(b);
     }
-    if(p && ['review','creating'].includes(p.status))group.append(el('small','Contact the owner to reconcile this checkout.','muted'));
+    if(p?.status==='review'){
+        const refresh=orderButton('Refresh payment',()=>paymentAction(o.id,'refresh',version,refresh));group.append(refresh);
+        if(user.role==='owner'){
+            const recover=orderButton('Recover payment',()=>{const sessionId=window.prompt('Paste the matching Xendit payment session ID (ps-...). Check the payment reference in Xendit first.');if(sessionId?.trim())paymentAction(o.id,'recover',version,recover,{sessionId:sessionId.trim()});});group.append(recover);
+        }else group.append(el('small','Contact the owner if refresh cannot recover this checkout.','muted'));
+    }
+    if(p?.status==='creating')group.append(el('small','Checkout creation in progress.','muted'));
 }
 async function renderPayments(content,version){
     const card=panel(user.role==='customer'?'My payments':'Payment history','GCash through Xendit TEST MODE only. No real money is collected. Return here after checkout and refresh the payment status.');content.append(card);

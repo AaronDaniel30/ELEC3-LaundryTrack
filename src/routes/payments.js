@@ -16,5 +16,6 @@ export function createPaymentRouter(db,options={}) {
     r.get('/orders/:id',async(req,res)=>res.json({payment:await payments.getPayment(db,Number(req.params.id),req.user)}));
     r.post('/orders/:id/checkout',requireRole('customer'),requireJson,async(req,res)=>res.json({payment:await payments.startPayment(db,Number(req.params.id),req.user,options.client)}));
     r.post('/orders/:id/refresh',requireJson,async(req,res)=>res.json({payment:await payments.refreshPayment(db,Number(req.params.id),req.user,options.client)}));
+    r.post('/orders/:id/recover',requireRole('owner'),requireJson,async(req,res)=>res.json({payment:await payments.recoverPayment(db,Number(req.params.id),req.user,req.body.sessionId,options.client)}));
     return r;
 }
