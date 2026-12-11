@@ -32,8 +32,9 @@ test('Checkout opens official short link and refreshes completed session without
 });
 test('Verified session ID survives rejected URL and refresh safely recovers it',async t=>{
     const {db,order,client}=await fixture(t);const create=client.create;client.create=async(...args)=>({...await create(...args),payment_link_url:'https://invalid.example'});
+    const get=client.get;client.get=async()=>({...await get(),payment_link_url:'https://invalid.example'});
     await assert.rejects(startPayment(db,order.id,customer,client),{status:502});assert.equal((await listPayments(db,customer))[0].status,'review');
-    assert.equal((await refreshPayment(db,order.id,customer,client)).status,'pending');assert.equal(client.count,1);
+    client.get=get;assert.equal((await startPayment(db,order.id,customer,client)).status,'pending');assert.equal(client.count,1);
 });
 test('Owner can recover an old review record only from a matching provider session',async t=>{
     const {db,order,client}=await fixture(t);const id='ps-123456789012345678901234';
@@ -46,3 +47,8 @@ test('Webhook can recover old review with matching session reference and legacy 
     const {db,order,client}=await fixture(t);await assert.rejects(startPayment(db,order.id,customer,{create:async(ref,amount)=>{await client.create(ref,amount);throw Error('lost response');}}));
     client.setStatus('COMPLETED');const s=await client.get();await handlePaymentWebhook(db,{event:'payment_session.completed',data:{id:s.payment_session_id,reference_id:s.reference_id}},client);assert.equal((await listPayments(db,customer))[0].status,'paid');
 });
+
+ test('Checkout includes HTTPS return URLs tied to order and reference',async()=>{let body;const client=xenditClient({key:'xnd_development_fake',publicBaseUrl:'https://laundrytrack-elec3.onrender.com',fetcher:async(_url,options)=>{body=JSON.parse(options.body);return new Response('{}',{status:201});}});await client.create('LT-PAY-example',35000,12);for(const key of ['success_return_url','cancel_return_url']){const u=new URL(body[key]);assert.equal(u.origin,'https://laundrytrack-elec3.onrender.com');assert.equal(u.pathname,'/payment-return.html');assert.equal(u.searchParams.get('order'),'12');assert.equal(u.searchParams.get('ref'),'LT-PAY-example');}});
+ test('Incomplete creation response is verified using provider GET before redirect',async t=>{const {db,order,client}=await fixture(t);const create=client.create;client.create=async(...args)=>{const s=await create(...args);return {payment_session_id:s.payment_session_id,reference_id:s.reference_id};};const p=await startPayment(db,order.id,customer,client);assert.equal(p.status,'pending');assert.equal(p.checkout_url,'https://checkout-staging.xendit.co/session/test');assert.equal(client.count,1);});
+ test('Checkout accepts a verified completed response without making a duplicate',async t=>{const {db,order,client}=await fixture(t);const create=client.create;client.create=async(...args)=>{await create(...args);client.setStatus('COMPLETED');return client.get();};const p=await startPayment(db,order.id,customer,client);assert.equal(p.status,'paid');assert.ok(p.paid_at);assert.equal(p.checkout_url,null);assert.equal(client.count,1);});
+ test('Recovered session must match order reference before paid or checkout',async t=>{const {db,order,client}=await fixture(t);const create=client.create;client.create=async(...args)=>{const s=await create(...args);return {payment_session_id:s.payment_session_id,reference_id:s.reference_id};};const get=client.get;client.get=async()=>({...await get(),reference_id:'different',status:'COMPLETED'});await assert.rejects(startPayment(db,order.id,customer,client),{status:502});assert.equal((await listPayments(db,customer))[0].status,'review');assert.equal(client.count,1);});

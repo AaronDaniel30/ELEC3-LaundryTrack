@@ -1,12 +1,12 @@
 /* Payment status is always obtained from the server, never from browser redirects. */
-const paymentLabel = status => ({creating:'Creating checkout',pending:'Pending',review:'Needs review',paid:'Paid',expired:'Expired',failed:'Failed / canceled'}[status] || 'Unpaid');
+const paymentLabel = status => ({creating:'Creating checkout',pending:'Pending',review:'Verification pending',paid:'Paid',expired:'Expired',failed:'Failed / canceled'}[status] || 'Unpaid');
 async function paymentAction(id, action, version, button, data={}) {
     button.disabled=true;
     try {
         const {payment}=await api('/api/payments/orders/'+id+'/'+action,'POST',data);
         if(version!==viewVersion)return;
-        if(action==='checkout' && payment?.checkout_url){
-            // Same tab navigation avoids popup blockers. Customer can return and refresh status.
+        if(action==='checkout' && user?.role==='customer' && payment?.status==='pending' && payment.checkout_url){
+            // Same-tab hosted checkout avoids popup blockers. Provider returns to verification page.
             window.location.assign(payment.checkout_url);
             return;
         }
@@ -14,7 +14,7 @@ async function paymentAction(id, action, version, button, data={}) {
         notice('workspaceNotice','Payment status: '+paymentLabel(payment?.status));
     } catch(error){
         if(version!==viewVersion)return;
-        if(action==='checkout' && error.status!==401){renderPage(currentPage);notice('workspaceNotice',error.message,true);}
+        if(action==='checkout' && error.status!==401){renderPage(currentPage);notice('workspaceNotice','Checkout could not be confirmed. Use Retry checkout or Check payment status. Do not pay again if you already completed payment.',true);}
         else showOrderError(error,version);
     }
     finally{button.disabled=false;}
@@ -30,15 +30,16 @@ function paymentControls(group,o,p,version){
         const b=orderButton('Refresh payment',()=>paymentAction(o.id,'refresh',version,b));group.append(b);
     }
     if(p?.status==='review'){
-        const refresh=orderButton('Refresh payment',()=>paymentAction(o.id,'refresh',version,refresh));group.append(refresh);
+        if(user.role==='customer'&&o.status!=='claimed'){const retry=orderButton('Retry checkout',()=>paymentAction(o.id,'checkout',version,retry),'primary');group.append(retry);}
+        const refresh=orderButton('Check payment status',()=>paymentAction(o.id,'refresh',version,refresh));group.append(refresh);
         if(user.role==='owner'){
             const recover=orderButton('Recover payment',()=>{const sessionId=window.prompt('Paste the matching Xendit payment session ID (ps-...). Check the payment reference in Xendit first.');if(sessionId?.trim())paymentAction(o.id,'recover',version,recover,{sessionId:sessionId.trim()});});group.append(recover);
-        }else group.append(el('small','Contact the owner if refresh cannot recover this checkout.','muted'));
+        }else group.append(el('small','A previous attempt could not be confirmed. Do not pay twice.','muted'));
     }
-    if(p?.status==='creating')group.append(el('small','Checkout creation in progress.','muted'));
+    if(p?.status==='creating'){const b=orderButton('Check payment status',()=>paymentAction(o.id,'refresh',version,b));group.append(b);}
 }
 async function renderPayments(content,version){
-    const card=panel(user.role==='customer'?'My payments':'Payment history','GCash through Xendit TEST MODE only. No real money is collected. Return here after checkout and refresh the payment status.');content.append(card);
+    const card=panel(user.role==='customer'?'My payments':'Payment history','GCash through Xendit TEST MODE only. No real money is collected. After checkout, LaundryTrack automatically verifies your payment. You can also check its status here.');content.append(card);
     const loading=el('p','Loading payments…','empty');card.append(loading);
     try{
         const [{orders},{payments}]=await Promise.all([api('/api/orders'),api('/api/payments')]);
