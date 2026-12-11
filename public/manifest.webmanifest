@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "LaundryTrack | Laundry management",
+  "short_name": "LaundryTrack",
+  "description": "Manage laundry orders, track claim stubs and monitor payments.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f7f8",
+  "theme_color": "#08786e",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/icons/laundrytrack-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/laundrytrack-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/laundrytrack-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+/* Install card uses existing LaundryTrack light/dark tokens. */
+.lt-install-card{margin:22px 0 0;padding:16px;border:1px solid var(--line);background:var(--panel);border-radius:14px;max-width:100%;box-sizing:border-box}
+.lt-install-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lt-install-icon{width:48px;height:48px;flex:0 0 48px;border-radius:12px}
+.lt-install-copy{flex:1 1 180px;min-width:0}
+.lt-install-copy strong{display:block;font-size:.95rem;color:var(--ink)}
+.lt-install-copy p{margin:3px 0 0;font-size:.8rem;line-height:1.5;color:var(--muted)}
+.lt-install-card button{display:inline-flex;gap:8px;align-items:center;justify-content:center;white-space:nowrap}
+.lt-install-card button svg{width:18px;height:18px}
+.lt-install-card [hidden]{display:none!important}
+.lt-install-help{border-top:1px solid var(--line);margin-top:13px;padding-top:12px;font-size:.83rem;line-height:1.6;color:var(--muted)}
+.lt-install-help p{margin:3px 0 7px}.lt-install-help strong{color:var(--ink)}
+@media(max-width:480px){.lt-install-card button{width:100%}}
+.lt-offline{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:#f3f7f8;color:#142b38;font-family:system-ui,sans-serif}
+.lt-offline main{max-width:420px;background:white;padding:28px;border:1px solid #dbe5e8;border-radius:18px;box-sizing:border-box}
+.lt-offline img{width:64px;height:64px;border-radius:15px}.lt-offline h1{font-size:1.6rem;margin:16px 0 8px}.lt-offline p{line-height:1.6;color:#526976}.lt-offline a{display:inline-block;padding:12px 18px;border-radius:9px;background:#08786e;color:white;font-weight:700;text-decoration:none}
+@media(prefers-color-scheme:dark){.lt-offline{background:#101d26;color:#e9f4f7}.lt-offline main{background:#182a35;border-color:#354c57}.lt-offline p{color:#aec3cd}}

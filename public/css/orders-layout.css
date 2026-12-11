@@ -1,0 +1,85 @@
+/* Owner/staff order workspace only; use existing theme tokens. */
+.orders-manager .order-tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:22px 0 18px;overflow-x:auto}
+.orders-manager .order-tab{min-height:46px;padding:10px 18px;border:1px solid transparent;border-radius:10px 10px 0 0;color:var(--muted);font-weight:700;font-size:.9rem;white-space:nowrap}
+.orders-manager .order-tab:hover{background:var(--soft);color:var(--ink)}
+.orders-manager .order-tab[aria-selected=true]{color:var(--accent);background:var(--soft);border-color:var(--line);border-bottom:3px solid var(--accent)}
+.orders-manager .order-intake{max-width:none;width:100%;margin:0;padding:clamp(16px,2.5vw,24px);gap:18px;background:var(--bg)}
+.orders-manager .order-intake .section-title{margin:0}
+.order-input-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.order-input-grid label{min-width:0;align-content:start}
+.order-customer-field{grid-column:1/-1}
+.orders-manager .order-intake input,.orders-manager .order-intake select{height:48px;background:var(--panel);font-size:.95rem;font-weight:400;min-width:0;width:100%}
+.order-estimate-box{display:grid;gap:5px;padding:18px;border-radius:12px;border:1px solid var(--line);background:var(--soft)}
+.order-estimate-box .order-estimate{font-size:clamp(1.7rem,3vw,2.3rem);line-height:1.2}
+.order-form-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+.orders-manager .toolbar{margin-top:0;gap:12px}
+.orders-manager .toolbar input{flex:1;min-width:min(100%,260px);min-height:46px}
+.orders-manager .toolbar select{min-height:46px;flex:0 0 auto}
+.order-row-count{margin-top:12px;font-size:.8rem}
+.orders-manager .table-wrap{margin-top:8px;border:1px solid var(--line);border-radius:12px;max-width:100%;overflow:auto}
+.orders-manager table{min-width:900px;font-size:.8rem}
+.orders-manager th{background:var(--bg);white-space:nowrap;font-size:.69rem}
+.orders-manager td{vertical-align:middle;padding:11px 10px}
+.orders-manager tr:last-child td{border-bottom:0}
+.orders-manager tbody tr:hover{background:var(--bg)}
+.claim-cell{display:flex;align-items:center;gap:7px;min-width:170px;max-width:220px}
+.claim-number{font-family:ui-monospace,Consolas,monospace;font-size:.75rem;overflow-wrap:anywhere;user-select:all}
+.claim-copy{display:inline-flex;justify-content:center;align-items:center;gap:5px;flex:0 0 auto;min-height:36px;padding:6px 9px;font-size:.75rem;color:var(--accent)}
+.claim-copy svg{width:17px;height:17px;flex:none}
+.claim-cell .claim-copy{padding:6px;min-width:36px;flex-direction:column;gap:1px}
+.claim-cell .claim-copy span{font-size:.62rem;line-height:1.1}
+.claim-copy-fallback{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+.order-status{display:inline-block;padding:4px 9px;border-radius:99px;background:var(--soft);color:var(--accent);font-size:.75rem;font-weight:750;text-transform:capitalize;white-space:nowrap}
+.order-status[data-status=received],.order-status[data-status=claimed]{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.orders-manager .order-actions{min-width:148px}
+.tracking-dialog{position:fixed;inset:0;margin:auto;width:min(680px,calc(100% - 28px));max-height:calc(100dvh - 28px);padding:0;overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);box-shadow:0 24px 80px #0005;overscroll-behavior:contain}
+.tracking-dialog::backdrop{background:rgba(5,15,22,.68)}
+.tracking-dialog-header,.tracking-dialog-footer{padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
+.tracking-dialog-header h3{margin:0}
+.tracking-close{width:40px;height:40px;min-height:40px;padding:0;font-size:1.4rem}
+.tracking-dialog-body{padding:20px 22px;display:grid;gap:18px}
+.tracking-dialog-grid{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:20px;align-items:start}
+.tracking-qr{display:grid;gap:8px;justify-items:center;text-align:center;min-width:0}
+.tracking-qr img{width:100%;max-width:190px;height:auto;padding:8px;border-radius:10px;background:white}
+.tracking-qr a{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 10px;font-size:.78rem}
+.tracking-qr .muted{font-size:.78rem}
+.tracking-code-area{display:grid;gap:10px;min-width:0}
+.tracking-code-area label{font-size:.85rem;font-weight:700}
+.tracking-code-area input{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:12px;background:var(--bg);color:var(--accent);font-family:ui-monospace,Consolas,monospace;font-size:.85rem}
+.tracking-code-area .claim-copy{min-height:42px;width:100%;font-size:.85rem}
+.tracking-dialog-body h4{border-top:1px solid var(--line);padding-top:16px;margin:0}
+.tracking-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+.tracking-details div{background:var(--bg);border-radius:8px;padding:10px;min-width:0}
+.tracking-details dt{font-size:.73rem;color:var(--muted)}
+.tracking-details dd{margin:4px 0 0;overflow-wrap:anywhere;font-size:.9rem;font-weight:650}
+.tracking-dialog-footer{justify-content:flex-end;border-bottom:0;border-top:1px solid var(--line)}
+@media(max-width:600px){.order-input-grid,.tracking-dialog-grid{grid-template-columns:1fr}.order-form-actions>*{flex:1}.orders-manager .toolbar>*{width:100%;flex:1 1 100%}.tracking-dialog-header,.tracking-dialog-footer,.tracking-dialog-body{padding:14px}.tracking-qr img{max-width:160px}.tracking-details{gap:8px}}
+/* Keep the existing mobile navigation inside the viewport on this page. */
+@media(max-width:850px){#workspace:has(.orders-manager){grid-template-columns:minmax(0,1fr)}#workspace:has(.orders-manager) .sidebar{min-width:0}}
+.orders-manager td:nth-child(4),.orders-manager td:nth-child(5){white-space:nowrap;overflow-wrap:normal}
+.orders-manager td:nth-child(5){font-variant-numeric:tabular-nums}
+.orders-manager td:first-child{min-width:205px}
+
+/* Customer order workspace uses the same table, tabs and tracking dialog. */
+.orders-customer .order-tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:22px 0 18px;overflow-x:auto}
+.orders-customer .order-tab{min-height:46px;padding:10px 18px;border:1px solid transparent;border-radius:10px 10px 0 0;color:var(--muted);font-weight:700;font-size:.9rem;white-space:nowrap}
+.orders-customer .order-tab:hover{background:var(--soft);color:var(--ink)}
+.orders-customer .order-tab[aria-selected=true]{color:var(--accent);background:var(--soft);border-color:var(--line);border-bottom:3px solid var(--accent)}
+.orders-customer .toolbar{margin-top:0;gap:12px}
+.orders-customer .toolbar input{flex:1;min-width:min(100%,260px);min-height:46px}
+.orders-customer .toolbar select{min-height:46px;flex:0 0 auto}
+.orders-customer .table-wrap{margin-top:8px;border:1px solid var(--line);border-radius:12px;max-width:100%;overflow:auto}
+.orders-customer table{min-width:770px;font-size:.8rem}
+.orders-customer th{background:var(--bg);white-space:nowrap;font-size:.69rem}
+.orders-customer td{vertical-align:middle;padding:11px 10px}
+.orders-customer td:first-child{min-width:205px}
+.orders-customer td:nth-child(3),.orders-customer td:nth-child(4){white-space:nowrap;overflow-wrap:normal}
+.orders-customer td:nth-child(4){font-variant-numeric:tabular-nums}
+.orders-customer tr:last-child td{border-bottom:0}
+.orders-customer tbody tr:hover{background:var(--bg)}
+.orders-customer .order-actions{min-width:148px}
+.customer-track-panel{padding:clamp(16px,3vw,24px);border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.customer-track-panel .form-stack{max-width:640px;margin-top:18px}
+.customer-track-panel input{width:100%;min-height:48px;background:var(--panel)}
+@media(max-width:600px){.orders-customer .toolbar>*{width:100%;flex:1 1 100%}}
+@media(max-width:850px){#workspace:has(.orders-customer){grid-template-columns:minmax(0,1fr)}#workspace:has(.orders-customer) .sidebar{min-width:0}}
