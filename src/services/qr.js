@@ -2,10 +2,11 @@ import { orderError } from './orders.js';
 const signature=Buffer.from([137,80,78,71,13,10,26,10]);
 export function qrPayload(code,base=process.env.PUBLIC_BASE_URL){
     if(!/^LT-[A-F0-9]{24}$/.test(code))throw orderError(400,'Invalid claim stub.');
-    if(!base)return code;
+    // A phone must receive an HTTPS link, even when PUBLIC_BASE_URL is unset.
+    base=base||'https://laundrytrack-elec3.onrender.com';
     let url;try{url=new URL(base);}catch{throw orderError(500,'Invalid public tracking URL.');}
     if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/')throw orderError(500,'Invalid public tracking URL.');
-    url.hash='claim='+code;return url.href;
+    url.pathname='/track.html';url.hash='claim='+code;return url.href;
 }
 export function createQrService({fetcher=globalThis.fetch,now=Date.now,timeoutMs=5000,ttlMs=600000,maxEntries=100}={}){
     const cache=new Map(),pending=new Map();

@@ -47,7 +47,7 @@ function showTrackingDialog(card,order,payment,trigger){
     qr.append(img,status,retry,download);
     const codeArea=el('div',undefined,'tracking-code-area');const code=el('input');code.type='text';code.readOnly=true;code.id='tracking-claim-code';code.value=order.claim_code;code.addEventListener('focus',()=>code.select());
     const label=el('label','Claim-stub number');label.htmlFor=code.id;
-    codeArea.append(label,code,claimCopyButton(order.claim_code),el('p','Scan the QR code or enter the claim number on the public tracking page.','muted'));grid.append(qr,codeArea);
+    codeArea.append(label,code,claimCopyButton(order.claim_code),el('p','Scan with your phone camera and open the link to see the latest laundry status. No sign-in required.','muted'));const live=el('a','Open live tracking','secondary tracking-open-link');live.href='/track.html#claim='+encodeURIComponent(order.claim_code);live.target='_blank';live.rel='noopener noreferrer';codeArea.append(live);grid.append(qr,codeArea);
     const detailTitle=el('h4','Order details','section-title');const details=el('dl',undefined,'tracking-details');
     for(const [key,value] of [['Customer',order.customer_name],['Service',order.service_name],['Weight',order.weight_units/10+' kg'],['Total',peso(order.total)],['Laundry status',order.status],['Payment',paymentLabel(payment?.status)]]){const row=el('div');row.append(el('dt',key),el('dd',value));details.append(row);}
     body.append(grid,detailTitle,details);const footer=el('div',undefined,'tracking-dialog-footer');footer.append(orderButton('Close',()=>dialog.close()));dialog.append(header,body,footer);card.append(dialog);
